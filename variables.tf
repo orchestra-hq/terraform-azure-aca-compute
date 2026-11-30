@@ -138,9 +138,16 @@ variable "docker_registry_username" {
 }
 
 variable "docker_registry_password" {
-  description = "Docker registry password. Get this value from Orchestra's team."
+  description = "Docker registry password. Get this value from Orchestra's team. Ephemeral: it is written to Key Vault as a write-only value and never stored in Terraform state. Pass a new value together with an incremented docker_registry_password_version to rotate it."
   type        = string
   sensitive   = true
+  ephemeral   = true
+}
+
+variable "docker_registry_password_version" {
+  description = "Increment this to write a new docker_registry_password to Key Vault. Write-only values are not tracked in state, so Terraform cannot detect a changed password on its own."
+  type        = number
+  default     = 1
 }
 
 variable "enterprise_app_name" {

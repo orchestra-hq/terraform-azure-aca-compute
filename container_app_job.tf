@@ -81,8 +81,9 @@ resource "azurerm_container_app_job" "this" {
   }
 
   secret {
-    name  = "registry-password"
-    value = var.docker_registry_password
+    name                = "registry-password"
+    identity            = azurerm_user_assigned_identity.this[each.key].id
+    key_vault_secret_id = azurerm_key_vault_secret.registry_password.versionless_id
   }
 
   dynamic "secret" {
@@ -97,6 +98,8 @@ resource "azurerm_container_app_job" "this" {
     type         = "UserAssigned"
     identity_ids = [azurerm_user_assigned_identity.this[each.key].id]
   }
+
+  depends_on = [azurerm_role_assignment.container_app_job_registry_password]
 
   template {
     container {
@@ -150,5 +153,13 @@ resource "azurerm_role_assignment" "container_app_job_key_vault_decrypt" {
 
   scope                = azurerm_key_vault.this.id
   role_definition_name = "Key Vault Crypto User"
+  principal_id         = azurerm_user_assigned_identity.this[each.key].principal_id
+}
+
+resource "azurerm_role_assignment" "container_app_job_registry_password" {
+  for_each = { for task in local.task_defs : "${replace(task.integration, "_", "-")}-${replace(task.python_version, "_", "-")}-${lower(task.package_manager)}" => task }
+
+  scope                = azurerm_key_vault_secret.registry_password.resource_versionless_id
+  role_definition_name = "Key Vault Secrets User"
   principal_id         = azurerm_user_assigned_identity.this[each.key].principal_id
 }

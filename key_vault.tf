@@ -32,3 +32,19 @@ resource "azurerm_key_vault_key" "credential_encryption" {
 
   depends_on = [azurerm_role_assignment.secrets_management_current_user]
 }
+
+resource "azurerm_role_assignment" "secrets_officer_current_user" {
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
+resource "azurerm_key_vault_secret" "registry_password" {
+  name             = "${var.name_prefix}-registry-password-${local.suffix}"
+  key_vault_id     = azurerm_key_vault.this.id
+  value_wo         = var.docker_registry_password
+  value_wo_version = var.docker_registry_password_version
+  tags             = local.tags
+
+  depends_on = [azurerm_role_assignment.secrets_officer_current_user]
+}

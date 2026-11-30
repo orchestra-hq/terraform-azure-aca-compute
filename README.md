@@ -6,6 +6,12 @@ Deploy an Azure Container App Job (with relevant resources) for a hybrid compute
 
 When making contributions, ensure that pre-commit is installed and enabled, (e.g. by running `pre-commit install`).
 
+## Secrets and Terraform state
+
+`docker_registry_password` is an ephemeral input: it is written to Key Vault as a write-only value, and the container app jobs read it by Key Vault reference, so it is never stored in Terraform state. Callers need no change, but to rotate the password pass the new value together with an incremented `docker_registry_password_version`. The first apply after upgrading rewrites the existing state without the password. The identity running Terraform is granted `Key Vault Secrets Officer` on the module's Key Vault.
+
+`orchestra_api_key` and `container_app_job_secret_env_vars` are still stored in state.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
@@ -40,14 +46,17 @@ No modules.
 | [azurerm_container_app_job.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/container_app_job) | resource |
 | [azurerm_key_vault.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault) | resource |
 | [azurerm_key_vault_key.credential_encryption](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault_key) | resource |
+| [azurerm_key_vault_secret.registry_password](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault_secret) | resource |
 | [azurerm_log_analytics_workspace.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/log_analytics_workspace) | resource |
 | [azurerm_role_assignment.container_app_job_artifacts_storage](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.container_app_job_key_vault_decrypt](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azurerm_role_assignment.container_app_job_registry_password](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.container_app_job_resource_group](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.container_app_job_secrets_storage](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.log_analytics_contributor](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.secrets_management](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.secrets_management_current_user](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azurerm_role_assignment.secrets_officer_current_user](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.storage_blob_data](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_storage_account.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_account) | resource |
 | [azurerm_storage_container.artifacts](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_container) | resource |
@@ -70,7 +79,8 @@ No modules.
 | <a name="input_container_app_environment_name"></a> [container\_app\_environment\_name](#input\_container\_app\_environment\_name) | Set this to the container app environment that the container app jobs will be deployed into. If not set, a public environment will be created. | `string` | `null` | no |
 | <a name="input_container_app_job_env_vars"></a> [container\_app\_job\_env\_vars](#input\_container\_app\_job\_env\_vars) | A map of non-secret environment variables (key:value pairs) to pass to container app jobs. Environment variables can be configured either via Terraform or Orchestra's "Compute Resources" UI. | `map(string)` | `{}` | no |
 | <a name="input_container_app_job_secret_env_vars"></a> [container\_app\_job\_secret\_env\_vars](#input\_container\_app\_job\_secret\_env\_vars) | A map of secret environment variables (key:value pairs) to pass to container app jobs. Environment variables can be configured either via Terraform or Orchestra's "Compute Resources" UI. | `map(string)` | `{}` | no |
-| <a name="input_docker_registry_password"></a> [docker\_registry\_password](#input\_docker\_registry\_password) | Docker registry password. Get this value from Orchestra's team. | `string` | n/a | yes |
+| <a name="input_docker_registry_password"></a> [docker\_registry\_password](#input\_docker\_registry\_password) | Docker registry password. Get this value from Orchestra's team. Ephemeral: it is written to Key Vault as a write-only value and never stored in Terraform state. Pass a new value together with an incremented docker\_registry\_password\_version to rotate it. | `string` | n/a | yes |
+| <a name="input_docker_registry_password_version"></a> [docker\_registry\_password\_version](#input\_docker\_registry\_password\_version) | Increment this to write a new docker\_registry\_password to Key Vault. Write-only values are not tracked in state, so Terraform cannot detect a changed password on its own. | `number` | `1` | no |
 | <a name="input_docker_registry_server"></a> [docker\_registry\_server](#input\_docker\_registry\_server) | The URL of Orchestra's region-specific docker registry. Get this value from Orchestra's team. | `string` | n/a | yes |
 | <a name="input_docker_registry_username"></a> [docker\_registry\_username](#input\_docker\_registry\_username) | Docker registry username. Get this value from Orchestra's team. | `string` | n/a | yes |
 | <a name="input_enterprise_app_name"></a> [enterprise\_app\_name](#input\_enterprise\_app\_name) | Only set this if you do not have permissions to configure the App Registration and Enterprise App via Terraform. If set, ensure that the Enterprise Application and App Registration have been set up as documented in https://docs.getorchestra.io/docs/deployment-options/hybrid/aca_jobs. | `string` | `""` | no |
