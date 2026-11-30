@@ -1,0 +1,28 @@
+container_app_job.tf
+  s_e8ec41bbc2392f::t_d2884c810a7460 84-86,102-103,158-163
+  s_e8ec41bbc2392f::t_5593c580e9b805 164-165
+key_vault.tf
+  s_e8ec41bbc2392f::t_d2884c810a7460 35-50
+variables.tf
+  s_e8ec41bbc2392f::t_d2884c810a7460 141,144-150
+README.md
+  s_e8ec41bbc2392f::t_e5bc9b556b43e9 82-83
+  s_e8ec41bbc2392f::t_2384d8b930b901 9-14
+  s_e8ec41bbc2392f::t_0126ef88e49beb 49,53,59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7fbb670df707e22d1a7d59aeb5de132eb25e9446",
+  "prompts": {},
+  "sessions": {
+    "s_e8ec41bbc2392f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d8d9eb4-d7bb-4d07-8e1a-7e0c0c319231",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Will Davies <42768478+willdavies0@users.noreply.github.com>"
+    }
+  }
+}
